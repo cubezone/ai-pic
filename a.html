@@ -1,0 +1,647 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="x-ua-compatible" content="ie=edge">
+    <title>图片浏览器</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+        }
+        .gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .gallery img {
+            width: 100%;
+            height: auto;
+            border-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+        .gallery img:hover {
+            transform: scale(1.03);
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.9);
+            overflow: auto;
+        }
+        .modal-content {
+            display: block;
+            margin: auto;
+            max-width: 90%;
+            max-height: 90%;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+        .close {
+            position: absolute;
+            top: 15px;
+            right: 35px;
+            color: #f1f1f1;
+            font-size: 40px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .prev, .next {
+            cursor: pointer;
+            position: absolute;
+            top: 50%;
+            width: auto;
+            padding: 16px;
+            margin-top: -50px;
+            color: white;
+            font-weight: bold;
+            font-size: 20px;
+            user-select: none;
+            background-color: rgba(0,0,0,0.5);
+            border-radius: 0 3px 3px 0;
+        }
+        .next {
+            right: 0;
+            border-radius: 3px 0 0 3px;
+        }
+        .prev:hover, .next:hover {
+            background-color: rgba(0,0,0,0.8);
+        }
+        .fullscreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            background-color: black;
+            z-index: 1000;
+        }
+    </style>
+</head>
+<body>
+    <h1>图片浏览器</h1>
+    
+    <div class="gallery" id="gallery">
+        <!-- 图片将通过JavaScript动态加载到这里 -->
+    </div>
+    
+    <div id="imageModal" class="modal">
+        <span class="close">&times;</span>
+        <img class="modal-content" id="modalImage">
+        <a class="prev">&#10094;</a>
+        <a class="next">&#10095;</a>
+    </div>
+    
+    <script>
+        // 这里需要替换为你的图片目录路径（如果是本地文件，需要确保路径正确）
+        // 如果是服务器环境，可以使用相对路径或绝对路径
+        var imageDirectory = './images/Camera/2017/'; // 修改为你的图片目录
+        
+        // 支持的图片扩展名
+        var supportedExtensions = ['.jpg', '.jpeg', '.png', '.gif', '.webp'];
+        
+        // 模拟获取目录中的图片（实际项目中需要后端支持或使用File API）
+        // 这里我们假设已经有一个图片列表数组
+        // 实际应用中，你可能需要：
+        // 1. 使用后端语言读取目录并返回图片列表
+        // 2. 或者使用Electron等框架的API读取本地目录
+        
+        // 示例数据 - 实际使用时需要替换为真实数据
+        let imageFiles = [
+            // 这里应该填充你的图片文件名
+            // 示例: 'image1.jpg', 'photo2.png'
+        ];
+        
+        // 如果是本地开发，可以使用以下方法获取图片（仅适用于某些环境）
+        // 或者让用户手动输入图片目录内容
+
+        
+        // 模拟从目录获取图片（实际应用中需要替换）
+        function fetchImagesFromDirectory() {
+            // 这里应该是获取图片的实际代码
+            // 由于浏览器安全限制，纯前端无法直接读取文件系统
+            // 以下是几种解决方案：
+            
+            // 方案1: 手动输入图片文件名（简单但不自动）
+            // imageFiles = prompt("请输入图片文件名，用逗号分隔:").split(',').map(f => f.trim());
+            
+            // 方案2: 使用后端API（推荐）
+            // fetch('/api/getImages')
+            //     .then(response => response.json())
+            //     .then(data => {
+            //         imageFiles = data.images;
+            //         loadImages();
+            //     });
+            
+            // 方案3: 使用Electron等桌面应用框架
+            
+            // 由于我们无法直接读取文件系统，这里使用示例数据
+            // 在实际项目中，你需要实现获取图片列表的逻辑
+            
+            // 示例数据 - 请替换为你的实际图片
+            imageFiles = [
+'IMG_20170328_180628.jpg',
+'IMG_20170330_204502.jpg',
+'IMG_20170330_213247.jpg',
+'IMG_20170330_213311.jpg',
+'IMG_20170331_124332.jpg',
+'IMG_20170331_143350.jpg',
+'IMG_20170401_112743.jpg',
+'IMG_20170402_145201.jpg',
+'IMG_20170402_145537.jpg',
+'IMG_20170408_163001.jpg',
+'IMG_20170408_163014.jpg',
+'IMG_20170408_163019.jpg',
+'IMG_20170408_190338.jpg',
+'IMG_20170410_122147.jpg',
+'IMG_20170412_121936.jpg',
+'IMG_20170413_105622.jpg',
+'IMG_20170414_085706.jpg',
+'IMG_20170414_085844.jpg',
+'IMG_20170414_085852.jpg',
+'IMG_20170414_112242.jpg',
+'IMG_20170414_112305.jpg',
+'IMG_20170414_113316.jpg',
+'IMG_20170414_113333.jpg',
+'IMG_20170415_142945.jpg',
+'IMG_20170418_105342.jpg',
+'IMG_20170418_113142.jpg',
+'IMG_20170418_113157.jpg',
+'IMG_20170418_113329.jpg',
+'IMG_20170418_141902.jpg',
+'IMG_20170422_115140.jpg',
+'IMG_20170422_115254.jpg',
+'IMG_20170425_131604.jpg',
+'IMG_20170425_131641.jpg',
+'IMG_20170425_132357.jpg',
+'IMG_20170426_080226.jpg',
+'IMG_20170426_080729.jpg',
+'IMG_20170426_080816.jpg',
+'IMG_20170426_081111.jpg',
+'IMG_20170426_081118.jpg',
+'IMG_20170426_082148.jpg',
+'IMG_20170426_082204.jpg',
+'IMG_20170426_082347.jpg',
+'IMG_20170426_083005.jpg',
+'IMG_20170426_083406.jpg',
+'IMG_20170426_083500.jpg',
+'IMG_20170426_090729.jpg',
+'IMG_20170426_090751.jpg',
+'IMG_20170426_091138.jpg',
+'IMG_20170428_081817.jpg',
+'IMG_20170428_082051.jpg',
+'IMG_20170430_214433.jpg',
+'IMG_20170430_214442.jpg',
+'IMG_20170430_214557.jpg',
+'IMG_20170430_214631.jpg',
+'IMG_20170504_181438.jpg',
+'IMG_20170506_085339.jpg',
+'IMG_20170506_085433.jpg',
+'IMG_20170507_195805.jpg',
+'IMG_20170507_215039.jpg',
+'IMG_20170509_143458.jpg',
+'IMG_20170509_143517.jpg',
+'IMG_20170509_144522.jpg',
+'IMG_20170509_150125.jpg',
+'IMG_20170509_151017.jpg',
+'IMG_20170509_151612.jpg',
+'IMG_20170509_163730.jpg',
+'IMG_20170511_174202.jpg',
+'IMG_20170511_174212.jpg',
+'IMG_20170512_144839.jpg',
+'IMG_20170512_213059.jpg',
+'IMG_20170513_115240.jpg',
+'IMG_20170513_115308.jpg',
+'IMG_20170513_115330.jpg',
+'IMG_20170515_081224.jpg',
+'IMG_20170516_133104.jpg',
+'IMG_20170516_191517.jpg',
+'IMG_20170516_192407.jpg',
+'IMG_20170521_213125.jpg',
+'IMG_20170524_112353.jpg',
+'IMG_20170524_112416.jpg',
+'IMG_20170524_115844.jpg',
+'IMG_20170525_112415.jpg',
+'IMG_20170531_093807.jpg',
+'IMG_20170601_114628.jpg',
+'IMG_20170601_114741.jpg',
+'IMG_20170603_063741.jpg',
+'IMG_20170603_063810.jpg',
+'IMG_20170603_064042.jpg',
+'IMG_20170603_064050.jpg',
+'IMG_20170603_124256.jpg',
+'IMG_20170603_124318.jpg',
+'IMG_20170603_223017.jpg',
+'IMG_20170604_093846.jpg',
+'IMG_20170604_094647.jpg',
+'IMG_20170605_082144.jpg',
+'IMG_20170605_085210.jpg',
+'IMG_20170605_134130.jpg',
+'IMG_20170605_134327.jpg',
+'IMG_20170605_135800.jpg',
+'IMG_20170605_150735.jpg',
+'IMG_20170605_152115.jpg',
+'IMG_20170606_110055.jpg',
+'IMG_20170606_111215.jpg',
+'IMG_20170606_112819.jpg',
+'IMG_20170606_112909.jpg',
+'IMG_20170606_112950.jpg',
+'IMG_20170606_113026.jpg',
+'IMG_20170606_120842.jpg',
+'IMG_20170606_120904.jpg',
+'IMG_20170606_141741.jpg',
+'IMG_20170606_141748.jpg',
+'IMG_20170606_155113.jpg',
+'IMG_20170607_080718.jpg',
+'IMG_20170607_112843.jpg',
+'IMG_20170610_144912.jpg',
+'IMG_20170610_145103.jpg',
+'IMG_20170611_094835.jpg',
+'IMG_20170611_094855.jpg',
+'IMG_20170611_112105.jpg',
+'IMG_20170611_112257.jpg',
+'IMG_20170611_113047.jpg',
+'IMG_20170611_113438.jpg',
+'IMG_20170611_121109.jpg',
+'IMG_20170611_121117.jpg',
+'IMG_20170612_084230.jpg',
+'IMG_20170612_090815.jpg',
+'IMG_20170612_091343.jpg',
+'IMG_20170612_154056.jpg',
+'IMG_20170612_154105.jpg',
+'IMG_20170616_152741.jpg',
+'IMG_20170616_153146.jpg',
+'IMG_20170617_165710.jpg',
+'IMG_20170618_122114.jpg',
+'IMG_20170618_173311.jpg',
+'IMG_20170618_173337.jpg',
+'IMG_20170619_212558.jpg',
+'IMG_20170621_081252.jpg',
+'IMG_20170621_171659.jpg',
+'IMG_20170623_074052.jpg',
+'IMG_20170623_074132.jpg',
+'IMG_20170623_074219.jpg',
+'IMG_20170623_084214.jpg',
+'IMG_20170623_084225.jpg'
+            ];
+            
+            loadImages();
+        }
+        
+        // 加载图片到画廊
+        function loadImages() {
+            const gallery = document.getElementById('gallery');
+            gallery.innerHTML = '';
+            
+            imageFiles.forEach((file, index) => {
+                // 检查文件扩展名是否支持
+                const ext = file.substring(file.lastIndexOf('.')).toLowerCase();
+                if (supportedExtensions.includes(ext)) {
+                    const imgElement = document.createElement('img');
+                    imgElement.src = imageDirectory + file;
+                    imgElement.alt = '图片 ' + (index + 1);
+                    imgElement.onclick = function() {
+                        openModal(index);
+                    };
+                    gallery.appendChild(imgElement);
+                }
+            });
+        }
+        
+        // 模态框功能
+  let currentIndex = 0;
+        let modalOpen = false; // 跟踪模态框状态
+         // 新增全屏状态跟踪
+        let isFullscreen = false;
+        
+        // 修改后的模态框功能
+        function openModal(index) {
+            const modal = document.getElementById('imageModal');
+            const modalImg = document.getElementById('modalImage');
+            
+            currentIndex = index;
+            modalImg.src = imageDirectory + imageFiles[index];
+            modal.style.display = "block";
+            modalOpen = true;
+            isFullscreen = false; // 确保打开时不是全屏状态
+            modalImg.classList.remove('fullscreen'); // 移除全屏样式
+            
+            updateNavButtons();
+            document.addEventListener('keydown', handleKeyPress);
+        }
+        
+        // 新增的全屏切换函数
+        function toggleFullscreen() {
+            const modalImg = document.getElementById('modalImage');
+            
+            if (isFullscreen) {
+                // 退出全屏
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                } else if (document.webkitExitFullscreen) { /* Safari */
+                    document.webkitExitFullscreen();
+                } else if (document.msExitFullscreen) { /* IE11 */
+                    document.msExitFullscreen();
+                }
+                
+                modalImg.classList.remove('fullscreen');
+                isFullscreen = false;
+            } else {
+                // 进入全屏
+                if (modalImg.requestFullscreen) {
+                    modalImg.requestFullscreen();
+                } else if (modalImg.webkitRequestFullscreen) { /* Safari */
+                    modalImg.webkitRequestFullscreen();
+                } else if (modalImg.msRequestFullscreen) { /* IE11 */
+                    modalImg.msRequestFullscreen();
+                }
+                
+                modalImg.classList.add('fullscreen');
+                isFullscreen = true;
+            }
+        }
+        
+        function openModal(index) {
+            const modal = document.getElementById('imageModal');
+            const modalImg = document.getElementById('modalImage');
+            
+            currentIndex = index;
+            modalImg.src = imageDirectory + imageFiles[index];
+            modal.style.display = "block";
+            modalOpen = true; // 模态框打开
+            
+            // 更新导航按钮状态
+            updateNavButtons();
+            
+            // 添加键盘事件监听
+            document.addEventListener('keydown', handleKeyPress);
+        }
+        
+        function closeModal() {
+            const modal = document.getElementById('imageModal');
+            modal.style.display = "none";
+            modalOpen = false; // 模态框关闭
+            
+            // 移除键盘事件监听
+            document.removeEventListener('keydown', handleKeyPress);
+        }
+        
+        // 新增的键盘事件处理函数
+        function handleKeyPress(event) {
+            if (!modalOpen) return; // 只在模态框打开时响应
+            
+            // 左箭头键
+            if (event.key === 'ArrowLeft' || event.keyCode === 37) {
+                if (currentIndex > 0) {
+                    currentIndex--;
+                    document.getElementById('modalImage').src = imageDirectory + imageFiles[currentIndex];
+                    updateNavButtons();
+                }
+                event.preventDefault(); // 阻止默认行为（如页面滚动）
+            }
+            // 右箭头键
+            else if (event.key === 'ArrowRight' || event.keyCode === 39) {
+                if (currentIndex < imageFiles.length - 1) {
+                    currentIndex++;
+                    document.getElementById('modalImage').src = imageDirectory + imageFiles[currentIndex];
+                    updateNavButtons();
+                }
+                event.preventDefault(); // 阻止默认行为
+            }
+            // ESC键关闭模态框
+            else if (event.key === 'Escape' || event.keyCode === 27) {
+                closeModal();
+            }
+            // H键 - 切换全屏
+            else if (event.key === 'h' || event.key === 'H') {
+                event.preventDefault(); // 防止页面滚动或其他默认行为
+                toggleFullscreen();
+            }
+        }
+        
+        // 监听全屏变化事件
+        document.addEventListener('fullscreenchange', handleFullscreenChange);
+        document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+        document.addEventListener('msfullscreenchange', handleFullscreenChange);
+        
+        function handleFullscreenChange() {
+            // 更新全屏状态
+            isFullscreen = !!(
+                document.fullscreenElement || 
+                document.webkitFullscreenElement || 
+                document.msFullscreenElement
+            );
+            
+            const modalImg = document.getElementById('modalImage');
+            if (isFullscreen) {
+                modalImg.classList.add('fullscreen');
+            } else {
+                modalImg.classList.remove('fullscreen');
+            }
+        }
+        
+        // 修改原有的点击事件处理
+        document.getElementsByClassName('close')[0].onclick = closeModal;
+        
+        document.getElementsByClassName('prev')[0].onclick = function() {
+            if (currentIndex > 0) {
+                currentIndex--;
+                document.getElementById('modalImage').src = imageDirectory + imageFiles[currentIndex];
+                updateNavButtons();
+            }
+        };
+        
+        document.getElementsByClassName('next')[0].onclick = function() {
+            if (currentIndex < imageFiles.length - 1) {
+                currentIndex++;
+                document.getElementById('modalImage').src = imageDirectory + imageFiles[currentIndex];
+                updateNavButtons();
+            }
+        };
+        
+        function updateNavButtons() {
+            const prevBtn = document.getElementsByClassName('prev')[0];
+            const nextBtn = document.getElementsByClassName('next')[0];
+            
+            prevBtn.style.display = currentIndex === 0 ? 'none' : 'block';
+            nextBtn.style.display = currentIndex === imageFiles.length - 1 ? 'none' : 'block';
+        }
+        
+        // 初始化
+        window.onload = function() {
+            fetchImagesFromDirectory();
+            // 添加全局键盘事件监听（用于关闭模态框）
+            document.addEventListener('keydown', function(event) {
+                if (event.key === 'Escape' || event.keyCode === 27) {
+                    closeModal();
+                }
+            });
+        };
+ 
+    </script>
+</body>
+</html>
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
