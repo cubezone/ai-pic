@@ -1,0 +1,1044 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>图片浏览器</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .gallery img {
+            width: 100%;
+            height: auto;
+            border-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            cursor: pointer;
+            transition: transform 0.3s;
+            opacity: 0;
+            transform: scale(0.9);
+            transition: all 0.5s ease;
+        }
+        .gallery img.loaded {
+            opacity: 1;
+            transform: scale(1);
+        }
+        .gallery img:hover {
+            transform: scale(1.03);
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.9);
+            overflow: auto;
+        }
+        .modal-content {
+            display: block;
+            margin: auto;
+            max-width: 90%;
+            max-height: 90%;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+        .close {
+            position: absolute;
+            top: 15px;
+            right: 35px;
+            color: #f1f1f1;
+            font-size: 40px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .prev, .next {
+            cursor: pointer;
+            position: absolute;
+            top: 50%;;
+            width: auto;
+            padding: 16px;
+            margin-top: -50px;
+            color: white;
+            font-weight: bold;
+            font-size: 20px;
+            user-select: none;
+            background-color: rgba(0,0,0,0.5);
+            border-radius: 0 3px 3px 0;
+        }
+        .next {
+            right: 0;
+            border-radius: 3px 0 0 3px;
+        }
+        .prev:hover, .next:hover {
+            background-color: rgba(0,0,0,0.8);
+        }
+        .fullscreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            background-color: black;
+            z-index: 1000;
+        }
+    </style>
+</head>
+<body>
+    <h1>图片浏览器</h1>
+    
+    <div class="gallery" id="gallery">
+        <!-- 图片将通过JavaScript动态加载 -->
+    </div>
+    
+    <div id="imageModal" class="modal">
+        <span class="close">&times;</span>
+        <img class="modal-content" id="modalImage">
+        <a class="prev">&#10094;</a>
+        <a class="next">&#10095;</a>
+    </div>
+    
+    <script>
+    
+    		var imageDirectory = './images/Camera/2017/'; // 修改为你的图片目录
+        // 从JSON文件加载图片数据
+        async function loadImageData() {
+            try {
+                const response = await fetch(imageDirectory+'image_data.json');
+                const data = await response.json();
+                return data;
+            } catch (error) {
+                console.error('Error loading image data:', error);
+                return { files: [] };
+            }
+        }
+        
+               const imageData = [
+          "IMG_20170328_180628.jpg", 
+    "IMG_20170330_204502.jpg", 
+    "IMG_20170330_213247.jpg", 
+    "IMG_20170330_213311.jpg", 
+    "IMG_20170331_124332.jpg", 
+    "IMG_20170331_143350.jpg", 
+    "IMG_20170401_112743.jpg", 
+    "IMG_20170402_145201.jpg", 
+    "IMG_20170402_145537.jpg", 
+    "IMG_20170408_163001.jpg", 
+    "IMG_20170408_163014.jpg", 
+    "IMG_20170408_163019.jpg", 
+    "IMG_20170408_190338.jpg", 
+    "IMG_20170410_122147.jpg", 
+    "IMG_20170412_121936.jpg", 
+    "IMG_20170413_105622.jpg", 
+    "IMG_20170414_085706.jpg", 
+    "IMG_20170414_085844.jpg", 
+    "IMG_20170414_085852.jpg", 
+    "IMG_20170414_112242.jpg", 
+    "IMG_20170414_112305.jpg", 
+    "IMG_20170414_113316.jpg", 
+    "IMG_20170414_113333.jpg", 
+    "IMG_20170415_142945.jpg", 
+    "IMG_20170418_105342.jpg", 
+    "IMG_20170418_113142.jpg", 
+    "IMG_20170418_113157.jpg", 
+    "IMG_20170418_113329.jpg", 
+    "IMG_20170418_141902.jpg", 
+    "IMG_20170422_115140.jpg", 
+    "IMG_20170422_115254.jpg", 
+    "IMG_20170425_131604.jpg", 
+    "IMG_20170425_131641.jpg", 
+    "IMG_20170425_132357.jpg", 
+    "IMG_20170426_080226.jpg", 
+    "IMG_20170426_080729.jpg", 
+    "IMG_20170426_080816.jpg", 
+    "IMG_20170426_081111.jpg", 
+    "IMG_20170426_081118.jpg", 
+    "IMG_20170426_082148.jpg", 
+    "IMG_20170426_082204.jpg", 
+    "IMG_20170426_082347.jpg", 
+    "IMG_20170426_083005.jpg", 
+    "IMG_20170426_083406.jpg", 
+    "IMG_20170426_083500.jpg", 
+    "IMG_20170426_090729.jpg", 
+    "IMG_20170426_090751.jpg", 
+    "IMG_20170426_091138.jpg", 
+    "IMG_20170428_081817.jpg", 
+    "IMG_20170428_082051.jpg", 
+    "IMG_20170430_214433.jpg", 
+    "IMG_20170430_214442.jpg", 
+    "IMG_20170430_214557.jpg", 
+    "IMG_20170430_214631.jpg", 
+    "IMG_20170504_181438.jpg", 
+    "IMG_20170506_085339.jpg", 
+    "IMG_20170506_085433.jpg", 
+    "IMG_20170507_195805.jpg", 
+    "IMG_20170507_215039.jpg", 
+    "IMG_20170509_143458.jpg", 
+    "IMG_20170509_143517.jpg", 
+    "IMG_20170509_144522.jpg", 
+    "IMG_20170509_150125.jpg", 
+    "IMG_20170509_151017.jpg", 
+    "IMG_20170509_151612.jpg", 
+    "IMG_20170509_163730.jpg", 
+    "IMG_20170511_174202.jpg", 
+    "IMG_20170511_174212.jpg", 
+    "IMG_20170512_144839.jpg", 
+    "IMG_20170512_213059.jpg", 
+    "IMG_20170513_115240.jpg", 
+    "IMG_20170513_115308.jpg", 
+    "IMG_20170513_115330.jpg", 
+    "IMG_20170515_081224.jpg", 
+    "IMG_20170516_133104.jpg", 
+    "IMG_20170516_191517.jpg", 
+    "IMG_20170516_192407.jpg", 
+    "IMG_20170521_213125.jpg", 
+    "IMG_20170524_112353.jpg", 
+    "IMG_20170524_112416.jpg", 
+    "IMG_20170524_115844.jpg", 
+    "IMG_20170525_112415.jpg", 
+    "IMG_20170531_093807.jpg", 
+    "IMG_20170601_114628.jpg", 
+    "IMG_20170601_114741.jpg", 
+    "IMG_20170603_063741.jpg", 
+    "IMG_20170603_063810.jpg", 
+    "IMG_20170603_064042.jpg", 
+    "IMG_20170603_064050.jpg", 
+    "IMG_20170603_124256.jpg", 
+    "IMG_20170603_124318.jpg", 
+    "IMG_20170603_223017.jpg", 
+    "IMG_20170604_093846.jpg", 
+    "IMG_20170604_094647.jpg", 
+    "IMG_20170605_082144.jpg", 
+    "IMG_20170605_085210.jpg", 
+    "IMG_20170605_134130.jpg", 
+    "IMG_20170605_134327.jpg", 
+    "IMG_20170605_135800.jpg", 
+    "IMG_20170605_150735.jpg", 
+    "IMG_20170605_152115.jpg", 
+    "IMG_20170606_110055.jpg", 
+    "IMG_20170606_111215.jpg", 
+    "IMG_20170606_112819.jpg", 
+    "IMG_20170606_112909.jpg", 
+    "IMG_20170606_112950.jpg", 
+    "IMG_20170606_113026.jpg", 
+    "IMG_20170606_120842.jpg", 
+    "IMG_20170606_120904.jpg", 
+    "IMG_20170606_141741.jpg", 
+    "IMG_20170606_141748.jpg", 
+    "IMG_20170606_155113.jpg", 
+    "IMG_20170607_080718.jpg", 
+    "IMG_20170607_112843.jpg", 
+    "IMG_20170610_144912.jpg", 
+    "IMG_20170610_145103.jpg", 
+    "IMG_20170611_094835.jpg", 
+    "IMG_20170611_094855.jpg", 
+    "IMG_20170611_112105.jpg", 
+    "IMG_20170611_112257.jpg", 
+    "IMG_20170611_113047.jpg", 
+    "IMG_20170611_113438.jpg", 
+    "IMG_20170611_121109.jpg", 
+    "IMG_20170611_121117.jpg", 
+    "IMG_20170612_084230.jpg", 
+    "IMG_20170612_090815.jpg", 
+    "IMG_20170612_091343.jpg", 
+    "IMG_20170612_154056.jpg", 
+    "IMG_20170612_154105.jpg", 
+    "IMG_20170616_152741.jpg", 
+    "IMG_20170616_153146.jpg", 
+    "IMG_20170617_165710.jpg", 
+    "IMG_20170618_122114.jpg", 
+    "IMG_20170618_173311.jpg", 
+    "IMG_20170618_173337.jpg", 
+    "IMG_20170619_212558.jpg", 
+    "IMG_20170621_081252.jpg", 
+    "IMG_20170621_171659.jpg", 
+    "IMG_20170623_074052.jpg", 
+    "IMG_20170623_074132.jpg", 
+    "IMG_20170623_074219.jpg", 
+    "IMG_20170623_084214.jpg", 
+    "IMG_20170623_084225.jpg", 
+    "IMG_20170624_081141.jpg", 
+    "IMG_20170627_103544.jpg", 
+    "IMG_20170627_103646.jpg", 
+    "IMG_20170628_094550.jpg", 
+    "IMG_20170628_101829.jpg", 
+    "IMG_20170629_220215.jpg", 
+    "IMG_20170702_202605.jpg", 
+    "IMG_20170702_202845.jpg", 
+    "IMG_20170707_154724.jpg", 
+    "IMG_20170707_155214.jpg", 
+    "IMG_20170707_161035.jpg", 
+    "IMG_20170707_165650.jpg", 
+    "IMG_20170707_165716.jpg", 
+    "IMG_20170707_165733.jpg", 
+    "IMG_20170707_165810.jpg", 
+    "IMG_20170707_175103.jpg", 
+    "IMG_20170707_175106.jpg", 
+    "IMG_20170707_180418.jpg", 
+    "IMG_20170707_180731.jpg", 
+    "IMG_20170707_180758.jpg", 
+    "IMG_20170708_185833.jpg", 
+    "IMG_20170709_175015.jpg", 
+    "IMG_20170709_175055.jpg", 
+    "IMG_20170710_090533.jpg", 
+    "IMG_20170710_174653.jpg", 
+    "IMG_20170710_174728.jpg", 
+    "IMG_20170710_222346.jpg", 
+    "IMG_20170710_222358.jpg", 
+    "IMG_20170710_222410.jpg", 
+    "IMG_20170710_222521.jpg", 
+    "IMG_20170711_114655.jpg", 
+    "IMG_20170712_173610.jpg", 
+    "IMG_20170712_174407.jpg", 
+    "IMG_20170712_174412.jpg", 
+    "IMG_20170712_174426.jpg", 
+    "IMG_20170713_080012.jpg", 
+    "IMG_20170713_080025.jpg", 
+    "IMG_20170713_080040.jpg", 
+    "IMG_20170714_090236.jpg", 
+    "IMG_20170714_101241.jpg", 
+    "IMG_20170714_101431.jpg", 
+    "IMG_20170714_160328.jpg", 
+    "IMG_20170714_161454.jpg", 
+    "IMG_20170714_162611.jpg", 
+    "IMG_20170714_194835.jpg", 
+    "IMG_20170714_194914.jpg", 
+    "IMG_20170714_194923.jpg", 
+    "IMG_20170714_195135.jpg", 
+    "IMG_20170714_195334.jpg", 
+    "IMG_20170714_195453.jpg", 
+    "IMG_20170714_195505.jpg", 
+    "IMG_20170714_195838.jpg", 
+    "IMG_20170714_200151.jpg", 
+    "IMG_20170714_200231.jpg", 
+    "IMG_20170714_200310.jpg", 
+    "IMG_20170714_200530.jpg", 
+    "IMG_20170714_200751.jpg", 
+    "IMG_20170714_200823.jpg", 
+    "IMG_20170714_200848.jpg", 
+    "IMG_20170714_200902.jpg", 
+    "IMG_20170714_201001.jpg", 
+    "IMG_20170714_201009.jpg", 
+    "IMG_20170714_201106.jpg", 
+    "IMG_20170714_201114.jpg", 
+    "IMG_20170714_201133.jpg", 
+    "IMG_20170714_201224.jpg", 
+    "IMG_20170714_201241.jpg", 
+    "IMG_20170714_201324.jpg", 
+    "IMG_20170714_201402.jpg", 
+    "IMG_20170714_210928.jpg", 
+    "IMG_20170714_210957.jpg", 
+    "IMG_20170714_224328.jpg", 
+    "IMG_20170714_224337.jpg", 
+    "IMG_20170714_224346.jpg", 
+    "IMG_20170714_224351.jpg", 
+    "IMG_20170714_224400.jpg", 
+    "IMG_20170714_224404.jpg", 
+    "IMG_20170714_224412.jpg", 
+    "IMG_20170715_104524.jpg", 
+    "IMG_20170715_104955.jpg", 
+    "IMG_20170715_112958.jpg", 
+    "IMG_20170716_104915.jpg", 
+    "IMG_20170716_104921.jpg", 
+    "IMG_20170716_141529.jpg", 
+    "IMG_20170716_160758.jpg", 
+    "IMG_20170716_163734.jpg", 
+    "IMG_20170716_163755.jpg", 
+    "IMG_20170717_113131.jpg", 
+    "IMG_20170718_212208.jpg", 
+    "IMG_20170719_065422.jpg", 
+    "IMG_20170719_065431.jpg", 
+    "IMG_20170719_070245.jpg", 
+    "IMG_20170719_070258.jpg", 
+    "IMG_20170719_070304.jpg", 
+    "IMG_20170719_070316.jpg", 
+    "IMG_20170719_073749.jpg", 
+    "IMG_20170719_073800.jpg", 
+    "IMG_20170719_080820.jpg", 
+    "IMG_20170719_080823.jpg", 
+    "IMG_20170719_081400.jpg", 
+    "IMG_20170719_081407.jpg", 
+    "IMG_20170719_081846.jpg", 
+    "IMG_20170719_081859.jpg", 
+    "IMG_20170719_082815.jpg", 
+    "IMG_20170719_082839.jpg", 
+    "IMG_20170722_092725.jpg", 
+    "IMG_20170722_092732.jpg", 
+    "IMG_20170722_093007.jpg", 
+    "IMG_20170722_093014.jpg", 
+    "IMG_20170722_093749.jpg", 
+    "IMG_20170722_093750.jpg", 
+    "IMG_20170724_174604.jpg", 
+    "IMG_20170725_091922.jpg", 
+    "IMG_20170725_091929.jpg", 
+    "IMG_20170725_091937.jpg", 
+    "IMG_20170726_082120.jpg", 
+    "IMG_20170727_174320.jpg", 
+    "IMG_20170728_092739.jpg", 
+    "IMG_20170728_092808.jpg", 
+    "IMG_20170728_093054.jpg", 
+    "IMG_20170728_222048.jpg", 
+    "IMG_20170728_222359.jpg", 
+    "IMG_20170728_222415.jpg", 
+    "IMG_20170728_222631.jpg", 
+    "IMG_20170729_072254.jpg", 
+    "IMG_20170729_072308.jpg", 
+    "IMG_20170729_072405.jpg", 
+    "IMG_20170729_072425.jpg", 
+    "IMG_20170731_153417.jpg", 
+    "IMG_20170731_153438.jpg", 
+    "IMG_20170731_175617.jpg", 
+    "IMG_20170731_175619.jpg", 
+    "IMG_20170731_175622.jpg", 
+    "IMG_20170804_154535.jpg", 
+    "IMG_20170804_154540.jpg", 
+    "IMG_20170804_164922.jpg", 
+    "IMG_20170805_154258.jpg", 
+    "IMG_20170806_132810.jpg", 
+    "IMG_20170811_152449.jpg", 
+    "IMG_20170811_152528.jpg", 
+    "IMG_20170811_152538.jpg", 
+    "IMG_20170813_115140.jpg", 
+    "IMG_20170814_080637.jpg", 
+    "IMG_20170815_172243.jpg", 
+    "IMG_20170815_172856.jpg", 
+    "IMG_20170815_173059.jpg", 
+    "IMG_20170816_085151.jpg", 
+    "IMG_20170816_085156.jpg", 
+    "IMG_20170816_195308.jpg", 
+    "IMG_20170816_195356.jpg", 
+    "IMG_20170816_203020.jpg", 
+    "IMG_20170816_203030.jpg", 
+    "IMG_20170816_203209.jpg", 
+    "IMG_20170817_075145.jpg", 
+    "IMG_20170817_091302.jpg", 
+    "IMG_20170818_084832.jpg", 
+    "IMG_20170818_084855.jpg", 
+    "IMG_20170820_111852.jpg", 
+    "IMG_20170820_165550.jpg", 
+    "IMG_20170820_165617.jpg", 
+    "IMG_20170820_170541.jpg", 
+    "IMG_20170820_172243.jpg", 
+    "IMG_20170821_080602.jpg", 
+    "IMG_20170821_080604.jpg", 
+    "IMG_20170821_094650.jpg", 
+    "IMG_20170821_094720.jpg", 
+    "IMG_20170822_095326.jpg", 
+    "IMG_20170822_095516.jpg", 
+    "IMG_20170822_095653.jpg", 
+    "IMG_20170822_100100.jpg", 
+    "IMG_20170822_100128.jpg", 
+    "IMG_20170823_170444.jpg", 
+    "IMG_20170823_170448.jpg", 
+    "IMG_20170823_170919.jpg", 
+    "IMG_20170826_215443.jpg", 
+    "IMG_20170826_215450.jpg", 
+    "IMG_20170826_215452.jpg", 
+    "IMG_20170826_215537.jpg", 
+    "IMG_20170827_173313.jpg", 
+    "IMG_20170827_204714.jpg", 
+    "IMG_20170827_204810.jpg", 
+    "IMG_20170828_082059.jpg", 
+    "IMG_20170828_104006.jpg", 
+    "IMG_20170828_104029.jpg", 
+    "IMG_20170828_123212.jpg", 
+    "IMG_20170828_123411.jpg", 
+    "IMG_20170828_123431.jpg", 
+    "IMG_20170828_123517.jpg", 
+    "IMG_20170828_123606.jpg", 
+    "IMG_20170828_123615.jpg", 
+    "IMG_20170828_163610.jpg", 
+    "IMG_20170828_174748.jpg", 
+    "IMG_20170829_084803.jpg", 
+    "IMG_20170831_085433.jpg", 
+    "IMG_20170831_085444.jpg", 
+    "IMG_20170831_085451.jpg", 
+    "IMG_20170831_085456.jpg", 
+    "IMG_20170831_085521.jpg", 
+    "IMG_20170902_101756.jpg", 
+    "IMG_20170902_130302.jpg", 
+    "IMG_20170902_130316.jpg", 
+    "IMG_20170904_073630.jpg", 
+    "IMG_20170904_073645.jpg", 
+    "IMG_20170904_073703.jpg", 
+    "IMG_20170904_073721.jpg", 
+    "IMG_20170904_073731.jpg", 
+    "IMG_20170904_093617.jpg", 
+    "IMG_20170904_102122.jpg", 
+    "IMG_20170904_103416.jpg", 
+    "IMG_20170904_104021.jpg", 
+    "IMG_20170904_104151.jpg", 
+    "IMG_20170904_104408.jpg", 
+    "IMG_20170904_124601.jpg", 
+    "IMG_20170904_124618.jpg", 
+    "IMG_20170904_131241.jpg", 
+    "IMG_20170904_142146.jpg", 
+    "IMG_20170904_160833.jpg", 
+    "IMG_20170905_104229.jpg", 
+    "IMG_20170905_104242.jpg", 
+    "IMG_20170906_091528.jpg", 
+    "IMG_20170906_091555.jpg", 
+    "IMG_20170906_122819.jpg", 
+    "IMG_20170907_084024.jpg", 
+    "IMG_20170907_084524.jpg", 
+    "IMG_20170907_084646.jpg", 
+    "IMG_20170907_084809.jpg", 
+    "IMG_20170907_085805.jpg", 
+    "IMG_20170908_080607.jpg", 
+    "IMG_20170908_080627.jpg", 
+    "IMG_20170908_080726.jpg", 
+    "IMG_20170908_080825.jpg", 
+    "IMG_20170908_080920.jpg", 
+    "IMG_20170908_081101.jpg", 
+    "IMG_20170908_094741.jpg", 
+    "IMG_20170908_094749.jpg", 
+    "IMG_20170908_094814.jpg", 
+    "IMG_20170908_094846.jpg", 
+    "IMG_20170908_095958.jpg", 
+    "IMG_20170908_101442.jpg", 
+    "IMG_20170908_101658.jpg", 
+    "IMG_20170908_102408.jpg", 
+    "IMG_20170908_142039.jpg", 
+    "IMG_20170908_142054.jpg", 
+    "IMG_20170908_142110.jpg", 
+    "IMG_20170908_153640.jpg", 
+    "IMG_20170908_153643.jpg", 
+    "IMG_20170908_153836.jpg", 
+    "IMG_20170908_154004.jpg", 
+    "IMG_20170908_154045.jpg", 
+    "IMG_20170908_155234.jpg", 
+    "IMG_20170909_100643.jpg", 
+    "IMG_20170909_125908.jpg", 
+    "IMG_20170910_172537.jpg", 
+    "IMG_20170911_165632.jpg", 
+    "IMG_20170912_084235.jpg", 
+    "IMG_20170912_084246.jpg", 
+    "IMG_20170912_084359.jpg", 
+    "IMG_20170912_205537.jpg", 
+    "IMG_20170913_111118.jpg", 
+    "IMG_20170913_111326.jpg", 
+    "IMG_20170913_112000.jpg", 
+    "IMG_20170913_144503.jpg", 
+    "IMG_20170913_144544.jpg", 
+    "IMG_20170913_174904.jpg", 
+    "IMG_20170914_090430.jpg", 
+    "IMG_20170914_104703.jpg", 
+    "IMG_20170914_105245.jpg", 
+    "IMG_20170915_124225.jpg", 
+    "IMG_20170915_125324.jpg", 
+    "IMG_20170916_110056.jpg", 
+    "IMG_20170916_110100.jpg", 
+    "IMG_20170916_110144.jpg", 
+    "IMG_20170916_110217.jpg", 
+    "IMG_20170916_110228.jpg", 
+    "IMG_20170916_110300.jpg", 
+    "IMG_20170916_110834.jpg", 
+    "IMG_20170916_110843.jpg", 
+    "IMG_20170916_110849.jpg", 
+    "IMG_20170917_063834.jpg", 
+    "IMG_20170917_063904.jpg", 
+    "IMG_20170917_064508.jpg", 
+    "IMG_20170917_064523.jpg", 
+    "IMG_20170917_071543.jpg", 
+    "IMG_20170917_083505.jpg", 
+    "IMG_20170917_083627.jpg", 
+    "IMG_20170917_083936.jpg", 
+    "IMG_20170917_085031.jpg", 
+    "IMG_20170917_095549.jpg", 
+    "IMG_20170917_102250.jpg", 
+    "IMG_20170917_102252.jpg", 
+    "IMG_20170917_102318.jpg", 
+    "IMG_20170917_104353.jpg", 
+    "IMG_20170917_104859.jpg", 
+    "IMG_20170917_104902.jpg", 
+    "IMG_20170917_104923.jpg", 
+    "IMG_20170917_104934.jpg", 
+    "IMG_20170917_114217.jpg", 
+    "IMG_20170917_114240.jpg", 
+    "IMG_20170917_121151.jpg", 
+    "IMG_20170917_121157.jpg", 
+    "IMG_20170917_122817.jpg", 
+    "IMG_20170917_141927.jpg", 
+    "IMG_20170917_182829.jpg", 
+    "IMG_20170917_183224.jpg", 
+    "IMG_20170917_193119.jpg", 
+    "IMG_20170918_075958.jpg", 
+    "IMG_20170918_083315.jpg", 
+    "IMG_20170918_194904.jpg", 
+    "IMG_20170921_185742.jpg", 
+    "IMG_20170922_122038.jpg", 
+    "IMG_20170922_123650.jpg", 
+    "IMG_20170922_151855.jpg", 
+    "IMG_20170923_125727.jpg", 
+    "IMG_20170923_125751.jpg", 
+    "IMG_20170926_224506.jpg", 
+    "IMG_20170926_224542.jpg", 
+    "IMG_20170927_091812.jpg", 
+    "IMG_20170929_131854.jpg", 
+    "IMG_20170929_131904.jpg", 
+    "IMG_20170929_135337.jpg", 
+    "IMG_20170929_135348.jpg", 
+    "IMG_20170929_141232.jpg", 
+    "IMG_20170929_145515.jpg", 
+    "IMG_20170929_145558.jpg", 
+    "IMG_20170929_150957.jpg", 
+    "IMG_20170929_151319.jpg", 
+    "IMG_20170930_124648.jpg", 
+    "IMG_20170930_124704.jpg", 
+    "IMG_20170930_124714.jpg", 
+    "IMG_20170930_124753.jpg", 
+    "IMG_20170930_144704.jpg", 
+    "IMG_20170930_145546.jpg", 
+    "IMG_20170930_145554.jpg", 
+    "IMG_20170930_145837.jpg", 
+    "IMG_20171001_075320.jpg", 
+    "IMG_20171004_102508.jpg", 
+    "IMG_20171004_102525.jpg", 
+    "IMG_20171004_115346.jpg", 
+    "IMG_20171004_130536.jpg", 
+    "IMG_20171004_132242.jpg", 
+    "IMG_20171004_132252.jpg", 
+    "IMG_20171004_142713.jpg", 
+    "IMG_20171004_143942.jpg", 
+    "IMG_20171004_144704.jpg", 
+    "IMG_20171004_151455.jpg", 
+    "IMG_20171004_151512.jpg", 
+    "IMG_20171004_151532.jpg", 
+    "IMG_20171004_155147.jpg", 
+    "IMG_20171004_155349.jpg", 
+    "IMG_20171004_155354.jpg", 
+    "IMG_20171004_155403.jpg", 
+    "IMG_20171004_161007.jpg", 
+    "IMG_20171004_165140.jpg", 
+    "IMG_20171006_105510.jpg", 
+    "IMG_20171006_120133.jpg", 
+    "IMG_20171006_120137.jpg", 
+    "IMG_20171006_163951.jpg", 
+    "IMG_20171006_180100.jpg", 
+    "IMG_20171006_190852.jpg", 
+    "IMG_20171007_100719.jpg", 
+    "IMG_20171007_103533.jpg", 
+    "IMG_20171007_105413.jpg", 
+    "IMG_20171007_140335.jpg", 
+    "IMG_20171007_152039.jpg", 
+    "IMG_20171008_084233.jpg", 
+    "IMG_20171008_100630.jpg", 
+    "IMG_20171009_140101.jpg", 
+    "IMG_20171009_140139.jpg", 
+    "IMG_20171009_151911.jpg", 
+    "IMG_20171010_050600.jpg", 
+    "IMG_20171010_051116.jpg", 
+    "IMG_20171010_052441.jpg", 
+    "IMG_20171010_070231.jpg", 
+    "IMG_20171010_070406.jpg", 
+    "IMG_20171010_070810.jpg", 
+    "IMG_20171010_100333.jpg", 
+    "IMG_20171010_100340.jpg", 
+    "IMG_20171011_072500.jpg", 
+    "IMG_20171011_072537.jpg", 
+    "IMG_20171011_081626.jpg", 
+    "IMG_20171011_090433.jpg", 
+    "IMG_20171011_090457.jpg", 
+    "IMG_20171011_090521.jpg", 
+    "IMG_20171011_091705.jpg", 
+    "IMG_20171011_091723.jpg", 
+    "IMG_20171011_092019.jpg", 
+    "IMG_20171011_092039.jpg", 
+    "IMG_20171011_094910.jpg", 
+    "IMG_20171011_124415.jpg", 
+    "IMG_20171011_144721.jpg", 
+    "IMG_20171011_213444.jpg", 
+    "IMG_20171012_074117.jpg", 
+    "IMG_20171012_074223.jpg", 
+    "IMG_20171012_083617.jpg", 
+    "IMG_20171012_084231.jpg", 
+    "IMG_20171012_124748.jpg", 
+    "IMG_20171012_124819.jpg", 
+    "IMG_20171013_074850.jpg", 
+    "IMG_20171015_155737.jpg", 
+    "IMG_20171015_155803.jpg", 
+    "IMG_20171016_090554.jpg", 
+    "IMG_20171016_175106.jpg", 
+    "IMG_20171016_175129.jpg", 
+    "IMG_20171017_115057.jpg", 
+    "IMG_20171017_115533.jpg", 
+    "IMG_20171017_115544.jpg", 
+    "IMG_20171020_085152.jpg", 
+    "IMG_20171020_085200.jpg", 
+    "IMG_20171020_085220.jpg", 
+    "IMG_20171020_085247.jpg", 
+    "IMG_20171020_085338.jpg", 
+    "IMG_20171020_085615.jpg", 
+    "IMG_20171020_085947.jpg", 
+    "IMG_20171020_085948.jpg", 
+    "IMG_20171020_115312.jpg", 
+    "IMG_20171020_115349.jpg", 
+    "IMG_20171020_120145.jpg", 
+    "IMG_20171020_120202.jpg", 
+    "IMG_20171020_120247.jpg", 
+    "IMG_20171020_120304.jpg", 
+    "IMG_20171020_180356.jpg", 
+    "IMG_20171021_081633.jpg", 
+    "IMG_20171021_091154.jpg", 
+    "IMG_20171021_094709.jpg", 
+    "IMG_20171021_100502.jpg", 
+    "IMG_20171021_100512.jpg", 
+    "IMG_20171021_100531.jpg", 
+    "IMG_20171021_100545.jpg", 
+    "IMG_20171021_100555.jpg", 
+    "IMG_20171021_100612.jpg", 
+    "IMG_20171021_100645.jpg", 
+    "IMG_20171021_100709.jpg", 
+    "IMG_20171021_100714.jpg", 
+    "IMG_20171021_100719.jpg", 
+    "IMG_20171021_100811.jpg", 
+    "IMG_20171021_112718.jpg", 
+    "IMG_20171021_112724.jpg", 
+    "IMG_20171021_150859.jpg", 
+    "IMG_20171021_151136.jpg", 
+    "IMG_20171022_105155.jpg", 
+    "IMG_20171022_105225.jpg", 
+    "IMG_20171023_120832.jpg", 
+    "IMG_20171025_090716.jpg", 
+    "IMG_20171025_090721.jpg", 
+    "IMG_20171025_114625.jpg", 
+    "IMG_20171025_114636.jpg", 
+    "IMG_20171025_114803.jpg", 
+    "IMG_20171025_114852.jpg", 
+    "IMG_20171027_102117.jpg", 
+    "IMG_20171029_104651.jpg", 
+    "IMG_20171029_105623.jpg", 
+    "IMG_20171029_112602.jpg", 
+    "IMG_20171029_113802.jpg", 
+    "IMG_20171029_114922.jpg", 
+    "IMG_20171029_125554.jpg", 
+    "IMG_20171029_125602.jpg", 
+    "IMG_20171029_125911.jpg", 
+    "IMG_20171029_130136.jpg", 
+    "IMG_20171029_130149.jpg", 
+    "IMG_20171029_144827.jpg", 
+    "IMG_20171029_144945.jpg", 
+    "IMG_20171029_145003.jpg", 
+    "IMG_20171029_145039.jpg", 
+    "IMG_20171029_145110.jpg", 
+    "IMG_20171029_145135.jpg", 
+    "IMG_20171029_160919.jpg", 
+    "IMG_20171029_160949.jpg", 
+    "IMG_20171029_161007.jpg", 
+    "IMG_20171029_161020.jpg", 
+    "IMG_20171030_091326.jpg", 
+    "IMG_20171030_091340.jpg", 
+    "IMG_20171030_091625.jpg", 
+    "IMG_20171030_092550.jpg", 
+    "IMG_20171030_092605.jpg", 
+    "IMG_20171030_165424.jpg", 
+    "IMG_20171030_165455.jpg", 
+    "IMG_20171030_175756.jpg", 
+    "IMG_20171031_124820.jpg", 
+    "IMG_20171031_124822.jpg", 
+    "IMG_20171031_125420.jpg", 
+    "IMG_20171031_130400.jpg", 
+    "IMG_20171031_130415.jpg", 
+    "IMG_20171031_130432.jpg", 
+    "IMG_20171101_085514.jpg", 
+    "IMG_20171101_085527.jpg", 
+    "IMG_20171102_105927.jpg", 
+    "IMG_20171103_124314.jpg", 
+    "IMG_20171103_131317.jpg", 
+    "IMG_20171104_111335.jpg", 
+    "IMG_20171104_111356.jpg", 
+    "IMG_20171104_112535.jpg", 
+    "IMG_20171104_112601.jpg", 
+    "IMG_20171104_112622.jpg", 
+    "IMG_20171104_112643.jpg", 
+    "IMG_20171104_112841.jpg", 
+    "IMG_20171104_112852.jpg", 
+    "IMG_20171104_155351.jpg", 
+    "IMG_20171104_163756.jpg", 
+    "IMG_20171105_170333.jpg", 
+    "IMG_20171105_173231.jpg", 
+    "IMG_20171105_173418.jpg", 
+    "IMG_20171105_174013.jpg", 
+    "IMG_20171109_174415.jpg", 
+    "IMG_20171109_175024.jpg", 
+    "IMG_20171110_093234.jpg", 
+    "IMG_20171110_124524.jpg", 
+    "IMG_20171110_124531.jpg", 
+    "IMG_20171110_140806.jpg", 
+    "IMG_20171111_121947.jpg", 
+    "IMG_20171111_122152.jpg", 
+    "IMG_20171111_122255.jpg", 
+    "IMG_20171111_123435.jpg", 
+    "IMG_20171111_123451.jpg", 
+    "IMG_20171111_123514.jpg", 
+    "IMG_20171111_123605.jpg", 
+    "IMG_20171111_123632.jpg", 
+    "IMG_20171111_123854.jpg", 
+    "IMG_20171111_123918.jpg", 
+    "IMG_20171111_124134.jpg", 
+    "IMG_20171111_124150.jpg", 
+    "IMG_20171111_174008.jpg", 
+    "IMG_20171111_174112.jpg", 
+    "IMG_20171111_174243.jpg", 
+    "IMG_20171111_174255.jpg", 
+    "IMG_20171111_181439.jpg", 
+    "IMG_20171111_181444.jpg", 
+    "IMG_20171111_181540.jpg", 
+    "IMG_20171113_112036.jpg", 
+    "IMG_20171113_112144.jpg", 
+    "IMG_20171113_153413.jpg", 
+    "IMG_20171113_153511.jpg", 
+    "IMG_20171113_153615.jpg", 
+    "IMG_20171113_154229.jpg", 
+    "IMG_20171115_100223.jpg", 
+    "IMG_20171118_101318.jpg", 
+    "IMG_20171118_110342.jpg", 
+    "IMG_20171118_110357.jpg", 
+    "IMG_20171118_110408.jpg", 
+    "IMG_20171118_110755.jpg", 
+    "IMG_20171118_111900.jpg", 
+    "IMG_20171118_111917.jpg", 
+    "IMG_20171118_132937.jpg", 
+    "IMG_20171118_134535.jpg", 
+    "IMG_20171118_134541.jpg", 
+    "IMG_20171118_134612.jpg", 
+    "IMG_20171118_154551.jpg", 
+    "IMG_20171118_154605.jpg", 
+    "IMG_20171119_104927.jpg", 
+    "IMG_20171119_105845.jpg", 
+    "IMG_20171119_105857.jpg", 
+    "IMG_20171120_101416.jpg", 
+    "IMG_20171121_210325.jpg", 
+    "IMG_20171121_210433.jpg", 
+    "IMG_20171121_210533.jpg", 
+    "IMG_20171121_210645.jpg", 
+    "IMG_20171123_140716.jpg", 
+    "IMG_20171123_150309.jpg", 
+    "IMG_20171123_150322.jpg", 
+    "IMG_20171124_141109.jpg", 
+    "IMG_20171124_165957.jpg", 
+    "IMG_20171125_150621.jpg", 
+    "IMG_20171129_202255.jpg", 
+    "IMG_20171201_180958.jpg", 
+    "IMG_20171202_152542.jpg", 
+    "IMG_20171202_153653.jpg", 
+    "IMG_20171203_132710.jpg", 
+    "IMG_20171203_140924.jpg", 
+    "IMG_20171203_170530.jpg", 
+    "IMG_20171204_093455.jpg", 
+    "IMG_20171204_093504.jpg", 
+    "IMG_20171205_152422.jpg", 
+    "IMG_20171205_152523.jpg", 
+    "IMG_20171206_105854.jpg", 
+    "IMG_20171208_085016.jpg", 
+    "IMG_20171208_142104.jpg", 
+    "IMG_20171210_082425.jpg", 
+    "IMG_20171210_170527.jpg", 
+    "IMG_20171210_171630.jpg", 
+    "IMG_20171210_171740.jpg", 
+    "IMG_20171214_085240.jpg", 
+    "IMG_20171216_112803.jpg", 
+    "IMG_20171217_084326.jpg", 
+    "IMG_20171217_084345.jpg", 
+    "IMG_20171217_084456.jpg", 
+    "IMG_20171217_084937.jpg", 
+    "IMG_20171217_085604.jpg", 
+    "IMG_20171217_090859.jpg", 
+    "IMG_20171217_092923.jpg", 
+    "IMG_20171217_092936.jpg", 
+    "IMG_20171217_093100.jpg", 
+    "IMG_20171217_093108.jpg", 
+    "IMG_20171217_093110.jpg", 
+    "IMG_20171217_093122.jpg", 
+    "IMG_20171217_100005.jpg", 
+    "IMG_20171222_221120.jpg", 
+    "IMG_20171222_221138.jpg", 
+    "IMG_20171222_221247.jpg", 
+    "IMG_20171223_090628.jpg", 
+    "IMG_20171228_095504.jpg", 
+    "IMG_20171228_095528.jpg", 
+    "IMG_20171229_154515.jpg", 
+    "IMG_20171229_154520.jpg", 
+    "IMG_20171229_184703.jpg", 
+    "IMG_20171229_184714.jpg", 
+    "IMG_20171229_184830.jpg", 
+    "IMG_20171229_190446.jpg", 
+    "IMG_20171229_190455.jpg"
+        ];
+
+        // 懒加载配置
+        const lazyLoader = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const img = entry.target;
+                    img.src = img.dataset.src;
+                    img.classList.add('loaded');
+                    lazyLoader.unobserve(img);
+                }
+            });
+        }, { rootMargin: '0px 0px 200px 0px' });
+
+        // 初始化变量
+        let currentIndex = 0;
+        let modalOpen = false;
+        let isFullscreen = false;
+       
+
+        // 页面加载完成后执行
+        async function init() {
+            // 加载图片数据
+           // const data = await loadImageData();
+           // imageData = data.files;
+            
+            // 生成缩略图
+            const gallery = document.getElementById('gallery');
+            imageData.forEach((file, index) => {
+                const img = document.createElement('img');
+                img.dataset.src = imageDirectory +`${file}`;
+                img.alt = `图片 ${index + 1}`;
+                img.onclick = function() {
+                    openModal(index);
+                };
+                gallery.appendChild(img);
+                lazyLoader.observe(img);
+            });
+            
+            // 设置键盘事件
+            document.addEventListener('keydown', handleKeyPress);
+        }
+
+        // 打开模态框
+        function openModal(index) {
+            const modal = document.getElementById('imageModal');
+            const modalImg = document.getElementById('modalImage');
+            
+            currentIndex = index;
+            modalImg.src = imageDirectory +`${imageData[index]}`;
+            modal.style.display = "block";
+            modalOpen = true;
+            isFullscreen = false;
+            modalImg.classList.remove('fullscreen');
+            
+            updateNavButtons();
+        }
+
+        // 关闭模态框
+        function closeModal() {
+            const modal = document.getElementById('imageModal');
+            modal.style.display = "none";
+            modalOpen = false;
+        }
+
+        // 切换全屏
+        function toggleFullscreen() {
+            const modalImg = document.getElementById('modalImage');
+            
+            if (isFullscreen) {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                } else if (document.webkitExitFullscreen) {
+                    document.webkitExitFullscreen();
+                } else if (document.msExitFullscreen) {
+                    document.msExitFullscreen();
+                }
+                
+                modalImg.classList.remove('fullscreen');
+                isFullscreen = false;
+            } else {
+                if (modalImg.requestFullscreen) {
+                    modalImg.requestFullscreen();
+                } else if (modalImg.webkitRequestFullscreen) {
+                    modalImg.webkitRequestFullscreen();
+                } else if (modalImg.msRequestFullscreen) {
+                    modalImg.msRequestFullscreen();
+                }
+                
+                modalImg.classList.add('fullscreen');
+                isFullscreen = true;
+            }
+        }
+
+        // 键盘事件处理
+        function handleKeyPress(event) {
+            if (!modalOpen) return;
+            
+            // 左箭头
+            if (event.key === 'ArrowLeft' || event.keyCode === 37) {
+                if (currentIndex > 0) {
+                    currentIndex--;
+                    document.getElementById('modalImage').src = imageDirectory +`${imageData[currentIndex]}`;
+                    updateNavButtons();
+                }
+                event.preventDefault();
+            }
+            // 右箭头
+            else if (event.key === 'ArrowRight' || event.keyCode === 39) {
+                if (currentIndex < imageData.length - 1) {
+                    currentIndex++;
+                    document.getElementById('modalImage').src = imageDirectory +`${imageData[currentIndex]}`;
+                    updateNavButtons();
+                }
+                event.preventDefault();
+            }
+            // H键
+            else if (event.key === 'h' || event.key === 'H') {
+                event.preventDefault();
+                toggleFullscreen();
+            }
+            // ESC键
+            else if (event.key === 'Escape' || event.keyCode === 27) {
+
+              closeModal();               
+               
+            }
+        }
+        
+         // 修改原有的点击事件处理
+        document.getElementsByClassName('close')[0].onclick = closeModal;
+        
+        document.getElementsByClassName('prev')[0].onclick = function() {
+            if (currentIndex > 0) {
+                currentIndex--;
+                document.getElementById('modalImage').src = imageDirectory + imageData[currentIndex];
+                updateNavButtons();
+            }
+        };
+        
+        document.getElementsByClassName('next')[0].onclick = function() {
+            if (currentIndex < imageData.length - 1) {
+                currentIndex++;
+                document.getElementById('modalImage').src = imageDirectory + imageData[currentIndex];
+                updateNavButtons();
+            }
+        };
+
+        // 更新导航按钮状态
+        function updateNavButtons() {
+            const prevBtn = document.getElementsByClassName('prev')[0];
+            const nextBtn = document.getElementsByClassName('next')[0];
+            
+            prevBtn.style.display = currentIndex === 0 ? 'none' : 'block';
+            nextBtn.style.display = currentIndex === imageData.length - 1 ? 'none' : 'block';
+        }
+
+        // 初始化页面
+        window.onload = init;
+    </script>
+</body>
+</html>
